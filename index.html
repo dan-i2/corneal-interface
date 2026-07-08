@@ -1,0 +1,669 @@
+<meta charset="utf-8">
+<title>Corneal Interface Geometry</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg:        #f6f8fa;
+    --card:      #ffffff;
+    --border:    #dbe3ec;
+    --ink:       #17222e;
+    --muted:     #5c6c7e;
+    --faint:     #eef2f7;
+    --grid:      #e3e9f0;
+    --cornea:    #2678b8;
+    --lsr:       #cd4335;
+    --faceplate: #2e8b47;
+    --meas:      #7d58bb;
+    --plate:     #737f8d;
+    --good-bg:   #e3f2e8;
+    --good-fg:   #226b38;
+    --bad-bg:    #fbe5e2;
+    --bad-fg:    #a53125;
+    --hero-line: #c8d2de;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #0f141b;
+      --card:      #171e27;
+      --border:    #2a3441;
+      --ink:       #e6edf4;
+      --muted:     #93a3b5;
+      --faint:     #1d2632;
+      --grid:      #232d3a;
+      --cornea:    #5ba3dd;
+      --lsr:       #e46a5b;
+      --faceplate: #52b06c;
+      --meas:      #a78bdc;
+      --plate:     #97a2b0;
+      --good-bg:   #17301f;
+      --good-fg:   #6fce8d;
+      --bad-bg:    #3a1c18;
+      --bad-fg:    #f08b7d;
+      --hero-line: #34404e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:        #0f141b;
+    --card:      #171e27;
+    --border:    #2a3441;
+    --ink:       #e6edf4;
+    --muted:     #93a3b5;
+    --faint:     #1d2632;
+    --grid:      #232d3a;
+    --cornea:    #5ba3dd;
+    --lsr:       #e46a5b;
+    --faceplate: #52b06c;
+    --meas:      #a78bdc;
+    --plate:     #97a2b0;
+    --good-bg:   #17301f;
+    --good-fg:   #6fce8d;
+    --bad-bg:    #3a1c18;
+    --bad-fg:    #f08b7d;
+    --hero-line: #34404e;
+  }
+  :root[data-theme="light"] {
+    --bg:        #f6f8fa;
+    --card:      #ffffff;
+    --border:    #dbe3ec;
+    --ink:       #17222e;
+    --muted:     #5c6c7e;
+    --faint:     #eef2f7;
+    --grid:      #e3e9f0;
+    --cornea:    #2678b8;
+    --lsr:       #cd4335;
+    --faceplate: #2e8b47;
+    --meas:      #7d58bb;
+    --plate:     #737f8d;
+    --good-bg:   #e3f2e8;
+    --good-fg:   #226b38;
+    --bad-bg:    #fbe5e2;
+    --bad-fg:    #a53125;
+    --hero-line: #c8d2de;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+
+  header { margin-bottom: 18px; }
+  .eyebrow {
+    font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  h1 { font-size: 21px; font-weight: 650; margin: 0 0 3px; text-wrap: balance; }
+  .sub { color: var(--muted); font-size: 13px; max-width: 62ch; margin: 0; }
+
+  .app { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 880px) { .app { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+
+  .label {
+    font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+
+  /* ---- Gap hero ---- */
+  .hero-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .hero-num { font-size: 34px; font-weight: 620; letter-spacing: -0.01em; }
+  .hero-unit { font-size: 15px; color: var(--muted); }
+  .pill {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 99px; align-self: center;
+  }
+  .pill.good { background: var(--good-bg); color: var(--good-fg); }
+  .pill.bad  { background: var(--bad-bg);  color: var(--bad-fg); }
+  .hero-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* ---- Stats ---- */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hero-line); }
+  .stat  { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+  .stat .k { color: var(--muted); white-space: nowrap; }
+  .stat .v { font-weight: 600; white-space: nowrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+
+  .meas-card {
+    margin-top: 12px; padding: 10px 12px; border: 1px solid var(--meas);
+    border-radius: 8px; font-size: 12.5px;
+  }
+  .meas-card .label { color: var(--meas); margin-bottom: 5px; }
+  .meas-line { display: flex; justify-content: space-between; }
+  .meas-line .v { font-weight: 600; }
+
+  .warn { margin-top: 10px; font-size: 12px; color: var(--bad-fg); display: none; }
+  .warn.show { display: block; }
+
+  /* ---- Controls ---- */
+  .ctl { display: grid; grid-template-columns: 1fr 74px; gap: 4px 10px; align-items: center; }
+  .ctl + .ctl { margin-top: 12px; }
+  .ctl .name { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .ctl input[type="range"] { width: 100%; height: 22px; margin: 0; }
+  .ctl input[type="number"] {
+    width: 100%; padding: 4px 6px; font-size: 13px; text-align: right;
+    color: var(--ink); background: var(--faint);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .ctl input:focus-visible, .tab:focus-visible, .vbtn:focus-visible { outline: 2px solid var(--cornea); outline-offset: 1px; }
+  .const-note { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hero-line); font-size: 11.5px; color: var(--muted); }
+
+  /* ---- Stage ---- */
+  .stage { padding: 12px 14px 14px; }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; background: var(--faint); border-radius: 8px; padding: 3px; }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 5px 14px; border-radius: 6px; cursor: pointer;
+  }
+  .tab.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(10,20,30,.12); }
+  .vbtns { display: flex; gap: 6px; }
+  .vbtn {
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .vbtn:hover { color: var(--ink); }
+  .hint { font-size: 11px; color: var(--muted); }
+
+  #svgHost svg { display: block; width: 100%; height: auto; }
+  #cv { display: block; width: 100%; height: auto; border-radius: 6px; cursor: grab; touch-action: none; }
+  #cv.dragging { cursor: grabbing; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .legend span { white-space: nowrap; }
+  .swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+
+  footer { margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Insightful Instruments &middot; Corneal Interface</div>
+    <h1>Corneal interface geometry</h1>
+    <p class="sub">Two belt rings (LSR ID and faceplate ID) on a spherical cornea, with the 0.75&nbsp;mm faceplate and its countersink chamfer. Web port of <span class="mono">parallel_circles_offset.py</span>.</p>
+  </header>
+
+  <div class="app">
+    <div class="col">
+      <!-- Results -->
+      <div class="panel">
+        <div class="label">Gap &mdash; faceplate bottom &harr; LSR plane</div>
+        <div class="hero-row">
+          <span class="hero-num mono" id="gapNum">&ndash;</span>
+          <span class="hero-unit">mm</span>
+          <span class="pill good" id="gapPill">clearance</span>
+        </div>
+        <div class="hero-sub mono" id="gapSub"></div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="meas-card">
+          <div class="label">Cornea @ h&#8322; + 0.3 mm</div>
+          <div id="measBody"></div>
+        </div>
+        <div class="warn" id="warnClip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel">
+        <div class="label" style="margin-bottom:10px">Parameters</div>
+
+        <div class="ctl">
+          <div class="name"><span class="label" style="color:var(--cornea)">Cornea RoC (mm)</span></div>
+          <input type="range" id="r_roc" min="4" max="15" step="0.01" value="8" style="accent-color:var(--cornea)">
+          <input type="number" id="n_roc" min="4" max="15" step="0.01" value="8.00">
+        </div>
+        <div class="ctl">
+          <div class="name"><span class="label" style="color:var(--lsr)">LSR ID &mdash; d&#8321; (mm)</span></div>
+          <input type="range" id="r_d1" min="1" max="30" step="0.01" value="12.5" style="accent-color:var(--lsr)">
+          <input type="number" id="n_d1" min="1" max="30" step="0.01" value="12.50">
+        </div>
+        <div class="ctl">
+          <div class="name"><span class="label" style="color:var(--faceplate)">Faceplate ID &mdash; d&#8322; (mm)</span></div>
+          <input type="range" id="r_d2" min="1" max="30" step="0.01" value="9.8" style="accent-color:var(--faceplate)">
+          <input type="number" id="n_d2" min="1" max="30" step="0.01" value="9.80">
+        </div>
+        <div class="ctl">
+          <div class="name"><span class="label" style="color:var(--plate)">Chamfer from vertical (&deg;)</span></div>
+          <input type="range" id="r_ch" min="0" max="80" step="0.1" value="30" style="accent-color:var(--plate)">
+          <input type="number" id="n_ch" min="0" max="80" step="0.1" value="30.0">
+        </div>
+
+        <div class="const-note">
+          Fixed: faceplate thickness t = 0.75 mm &middot; measurement surface at h&#8322; + 0.3 mm.<br>
+          gap = (h&#8322; &minus; t) &minus; h&#8321;, &nbsp; h&#7522; = &radic;(RoC&sup2; &minus; (d&#7522;/2)&sup2;)
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage -->
+    <div class="panel stage">
+      <div class="stage-top">
+        <div class="tabs">
+          <button class="tab on" id="tab2d">Section</button>
+          <button class="tab" id="tab3d">3D</button>
+        </div>
+        <div class="vbtns" id="vbtns" hidden>
+          <button class="vbtn" id="vIso">Isometric</button>
+          <button class="vbtn" id="vFront">Front (XZ)</button>
+          <span class="hint" style="align-self:center">drag to orbit</span>
+        </div>
+      </div>
+      <div id="svgHost"></div>
+      <canvas id="cv" hidden></canvas>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--cornea)"></i>Cornea</span>
+        <span><i class="swatch" style="background:var(--lsr)"></i>LSR ID</span>
+        <span><i class="swatch" style="background:var(--faceplate)"></i>Faceplate ID</span>
+        <span><i class="swatch" style="background:var(--plate)"></i>Faceplate (t = 0.75)</span>
+        <span><i class="swatch" style="background:var(--meas)"></i>Surface @ h&#8322;+0.3</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>Quarter-symmetry model &mdash; the full part is a surface of revolution about the centerline. Section view is true 1:1 scale in mm.</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ================= geometry ================= */
+const T_PLATE = 0.75, MEAS_OFF = 0.3;
+
+function compute(R, d1, d2, chamDeg) {
+  const r1 = Math.min(d1, 2 * R) / 2;
+  const r2 = Math.min(d2, 2 * R) / 2;
+  const h1 = Math.sqrt(Math.max(R * R - r1 * r1, 0));
+  const h2 = Math.sqrt(Math.max(R * R - r2 * r2, 0));
+  const a  = Math.min(chamDeg, 89.5) * Math.PI / 180;
+  const rBot = r2 + T_PLATE * Math.tan(a);
+  const zBot = h2 - T_PLATE;
+  const gap  = zBot - h1;
+  const zM = h2 + MEAS_OFF;
+  let chord = null, arc = null;
+  if (zM < R) {
+    const rm = Math.sqrt(R * R - zM * zM);
+    chord = 2 * rm;
+    arc = 2 * R * Math.asin(rm / R);
+  }
+  const rOut = Math.max(r1, rBot) + 1.0;
+  return { R, d1, d2, chamDeg, r1, r2, h1, h2, rBot, zBot, gap, zM, chord, arc, rOut,
+           zLo: h1 - 1.0, zHi: R + 1.0,
+           clip1: d1 > 2 * R, clip2: d2 > 2 * R };
+}
+
+const fmt3 = v => v.toFixed(3);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ================= state + controls ================= */
+const params = { roc: 8.0, d1: 12.5, d2: 9.8, ch: 30.0 };
+const CTLS = [
+  { key: "roc", r: "r_roc", n: "n_roc", lo: 4, hi: 15, dec: 2 },
+  { key: "d1",  r: "r_d1",  n: "n_d1",  lo: 1, hi: 30, dec: 2 },
+  { key: "d2",  r: "r_d2",  n: "n_d2",  lo: 1, hi: 30, dec: 2 },
+  { key: "ch",  r: "r_ch",  n: "n_ch",  lo: 0, hi: 80, dec: 1 },
+];
+for (const c of CTLS) {
+  const r = document.getElementById(c.r), n = document.getElementById(c.n);
+  r.addEventListener("input", () => {
+    params[c.key] = parseFloat(r.value);
+    n.value = params[c.key].toFixed(c.dec);
+    update();
+  });
+  n.addEventListener("change", () => {
+    let v = parseFloat(n.value);
+    if (!isFinite(v)) v = params[c.key];
+    v = Math.max(c.lo, Math.min(c.hi, v));
+    params[c.key] = v;
+    r.value = v; n.value = v.toFixed(c.dec);
+    update();
+  });
+}
+
+/* ================= results panel ================= */
+function renderResults(g) {
+  const gapEl = document.getElementById("gapNum");
+  gapEl.textContent = fmt3(g.gap);
+  gapEl.style.color = g.gap < 0 ? css("--bad-fg") : "";
+  const pill = document.getElementById("gapPill");
+  pill.textContent = g.gap < 0 ? "interference" : "clearance";
+  pill.className = "pill " + (g.gap < 0 ? "bad" : "good");
+  document.getElementById("gapSub").textContent =
+    `faceplate bottom z = ${fmt3(g.zBot)}  →  LSR plane z = ${fmt3(g.h1)}`;
+
+  const st = [
+    ["--lsr",       "h₁",        fmt3(g.h1)],
+    ["--lsr",       "sag₁",      fmt3(g.R - g.h1)],
+    ["--faceplate", "h₂",        fmt3(g.h2)],
+    ["--faceplate", "sag₂",      fmt3(g.R - g.h2)],
+    ["--plate",     "chamfer ∅", fmt3(2 * g.rBot)],
+    ["--plate",     "plate ∅",   fmt3(2 * g.rOut)],
+  ];
+  document.getElementById("stats").innerHTML = st.map(([c, k, v]) =>
+    `<div class="stat"><span class="k"><i class="dot" style="background:var(${c})"></i>${k}</span>` +
+    `<span class="v mono">${v}</span></div>`).join("");
+
+  document.getElementById("measBody").innerHTML = g.chord !== null
+    ? `<div class="meas-line"><span>arc</span><span class="v mono">${fmt3(g.arc)} mm</span></div>` +
+      `<div class="meas-line"><span>chord</span><span class="v mono">${fmt3(g.chord)} mm</span></div>` +
+      `<div class="meas-line"><span>z</span><span class="v mono">${fmt3(g.zM)} mm</span></div>`
+    : `<div>surface is above the corneal apex (z = ${fmt3(g.zM)} &gt; RoC)</div>`;
+
+  const w = document.getElementById("warnClip");
+  const clips = [g.clip1 && "d₁", g.clip2 && "d₂"].filter(Boolean);
+  w.textContent = clips.length ? `${clips.join(", ")} exceeds 2·RoC — ring docked at the equator.` : "";
+  w.className = "warn" + (clips.length ? " show" : "");
+}
+
+/* ================= 2D section (SVG) ================= */
+function renderSVG(g) {
+  const lim = Math.max(g.R, g.rOut) * 1.12;
+  const pad = 0.06 * lim;
+  const W = 760, mL = 46, mR = 14, mT = 14, mB = 38;
+  const s = (W - mL - mR) / (lim + pad);
+  const H = mT + mB + (g.zHi - g.zLo) * s;
+  const px = x => mL + (x + lim) * s;
+  const py = z => mT + (g.zHi - z) * s;
+
+  let el = [];
+  // grid + ticks
+  const xt = lim > 11 ? 2 : 1;
+  for (let x = Math.ceil(-lim); x <= 0; x += 1) {
+    el.push(`<line x1="${px(x)}" y1="${py(g.zLo)}" x2="${px(x)}" y2="${py(g.zHi)}" stroke="var(--grid)" stroke-width="1"/>`);
+    if (x % xt === 0)
+      el.push(`<text x="${px(x)}" y="${py(g.zLo) + 16}" text-anchor="middle" font-size="10" fill="var(--muted)" class="mono">${x}</text>`);
+  }
+  for (let z = Math.ceil(g.zLo); z <= Math.floor(g.zHi); z += 1) {
+    el.push(`<line x1="${px(-lim)}" y1="${py(z)}" x2="${px(pad)}" y2="${py(z)}" stroke="var(--grid)" stroke-width="1"/>`);
+    el.push(`<text x="${mL - 8}" y="${py(z) + 3.5}" text-anchor="end" font-size="10" fill="var(--muted)" class="mono">${z}</text>`);
+  }
+  el.push(`<text x="${px(-lim / 2)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--muted)">x (mm)</text>`);
+  el.push(`<text x="12" y="${py((g.zLo + g.zHi) / 2)}" text-anchor="middle" font-size="10" fill="var(--muted)" transform="rotate(-90 12 ${py((g.zLo + g.zHi) / 2)})">z (mm)</text>`);
+
+  // frame
+  el.push(`<rect x="${px(-lim)}" y="${py(g.zHi)}" width="${(lim + pad) * s}" height="${(g.zHi - g.zLo) * s}" fill="none" stroke="var(--border)"/>`);
+
+  // centerline (axis of revolution) — dash-dot
+  el.push(`<line x1="${px(0)}" y1="${py(g.zLo)}" x2="${px(0)}" y2="${py(g.zHi)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="9 4 2 4" opacity="0.7"/>`);
+
+  // cornea interior tint + arc (x <= 0 half)
+  const zStart = Math.max(g.zLo, 0);
+  let dArc = "";
+  const N = 90;
+  for (let i = 0; i <= N; i++) {
+    const z = zStart + (g.R - zStart) * (i / N);
+    const x = -Math.sqrt(Math.max(g.R * g.R - z * z, 0));
+    dArc += (i ? "L" : "M") + px(x).toFixed(2) + " " + py(z).toFixed(2);
+  }
+  el.push(`<path d="${dArc}L${px(0)} ${py(zStart)}Z" fill="var(--cornea)" opacity="0.07"/>`);
+  el.push(`<path d="${dArc}" fill="none" stroke="var(--cornea)" stroke-width="2.4"/>`);
+
+  // faceplate cross-section (plate with countersink)
+  el.push(`<path d="M${px(-g.rOut)} ${py(g.h2)} L${px(-g.r2)} ${py(g.h2)} L${px(-g.rBot)} ${py(g.zBot)} L${px(-g.rOut)} ${py(g.zBot)} Z"
+    fill="var(--plate)" fill-opacity="0.30" stroke="var(--plate)" stroke-width="1.3"/>`);
+
+  // LSR + faceplate ID lines
+  el.push(`<line x1="${px(-g.r1)}" y1="${py(g.h1)}" x2="${px(0)}" y2="${py(g.h1)}" stroke="var(--lsr)" stroke-width="2.2"/>`);
+  el.push(`<line x1="${px(-g.r2)}" y1="${py(g.h2)}" x2="${px(0)}" y2="${py(g.h2)}" stroke="var(--faceplate)" stroke-width="2.2"/>`);
+
+  // measurement surface
+  if (g.chord !== null) {
+    const rm = g.chord / 2;
+    el.push(`<line x1="${px(-rm)}" y1="${py(g.zM)}" x2="${px(0)}" y2="${py(g.zM)}" stroke="var(--meas)" stroke-width="1.8" stroke-dasharray="6 4"/>`);
+  }
+
+  // contact points
+  for (const [x, z] of [[-g.r1, g.h1], [-g.r2, g.h2]])
+    el.push(`<circle cx="${px(x)}" cy="${py(z)}" r="3.4" fill="var(--ink)"/>`);
+
+  // gap marker on the centerline
+  const gapCol = g.gap < 0 ? "var(--bad-fg)" : "var(--ink)";
+  el.push(`<line x1="${px(0)}" y1="${py(g.h1)}" x2="${px(0)}" y2="${py(g.zBot)}" stroke="${gapCol}" stroke-width="1.8" stroke-dasharray="4 3"/>`);
+  el.push(`<circle cx="${px(0)}" cy="${py(g.h1)}" r="3" fill="${gapCol}"/>`);
+  el.push(`<circle cx="${px(0)}" cy="${py(g.zBot)}" r="3" fill="${gapCol}"/>`);
+  const gy = (py(g.h1) + py(g.zBot)) / 2;
+  el.push(`<text x="${px(0) - 8}" y="${gy + 3.5}" text-anchor="end" font-size="10.5" fill="${gapCol}" class="mono">gap ${fmt3(g.gap)}</text>`);
+
+  // small line labels at mid-span
+  el.push(`<text x="${px(-g.r1 / 2)}" y="${py(g.h1) + 13}" text-anchor="middle" font-size="9.5" fill="var(--lsr)">LSR ID</text>`);
+  el.push(`<text x="${px(-g.r2 / 2)}" y="${py(g.h2) - 6}" text-anchor="middle" font-size="9.5" fill="var(--faceplate)">faceplate ID</text>`);
+
+  document.getElementById("svgHost").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H.toFixed(1)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cross-section of the corneal interface">${el.join("")}</svg>`;
+}
+
+/* ================= 3D quarter wedge (canvas) ================= */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let cam = { az: -58 * Math.PI / 180, el: 20 * Math.PI / 180 };
+let scene = null;
+
+function hexA(hex, a) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function buildScene(g) {
+  const quads = [], lines = [];
+  const TH0 = Math.PI / 2, TH1 = Math.PI, NT = 14;
+  const th = i => TH0 + (TH1 - TH0) * (i / NT);
+
+  // hemisphere quarter, clipped to z >= zLo
+  const fracLo = Math.max(-1, Math.min(1, g.zLo / g.R));
+  const vMax = Math.min(Math.acos(fracLo), Math.PI / 2);
+  const NV = 10;
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NV; j++) {
+    const p = (ti, vj) => {
+      const t = th(ti), v = vMax * (vj / NV);
+      return [g.R * Math.sin(v) * Math.cos(t), g.R * Math.sin(v) * Math.sin(t), g.R * Math.cos(v)];
+    };
+    quads.push({ pts: [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], col: "--cornea", a: 0.08 });
+  }
+
+  // belt discs
+  const disc = (r, h, col, a) => {
+    const NR = 4;
+    for (let i = 0; i < NT; i++) for (let j = 0; j < NR; j++) {
+      const p = (ti, rj) => {
+        const t = th(ti), rr = r * (rj / NR);
+        return [rr * Math.cos(t), rr * Math.sin(t), h];
+      };
+      quads.push({ pts: [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], col, a });
+    }
+  };
+  disc(g.r1, g.h1, "--lsr", 0.16);
+  disc(g.r2, g.h2, "--faceplate", 0.16);
+
+  // faceplate: annulus helper
+  const annulus = (rIn, rOutR, h0, h1_, col, a) => {
+    const NR = 3;
+    for (let i = 0; i < NT; i++) for (let j = 0; j < NR; j++) {
+      const p = (ti, rj) => {
+        const t = th(ti), f = rj / NR;
+        const rr = rIn + (rOutR - rIn) * f;
+        return [rr * Math.cos(t), rr * Math.sin(t), h0 + (h1_ - h0) * f];
+      };
+      quads.push({ pts: [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], col, a });
+    }
+  };
+  annulus(g.r2, g.rBot, g.h2, g.zBot, "--plate", 0.35);          // countersink cone
+  annulus(g.r2, g.rOut, g.h2, g.h2, "--plate", 0.28);            // top face
+  annulus(g.rBot, g.rOut, g.zBot, g.zBot, "--plate", 0.28);      // bottom face
+  // outer wall
+  for (let i = 0; i < NT; i++) {
+    const p = (ti, z) => [g.rOut * Math.cos(th(ti)), g.rOut * Math.sin(th(ti)), z];
+    quads.push({ pts: [p(i, g.h2), p(i + 1, g.h2), p(i + 1, g.zBot), p(i, g.zBot)], col: "--plate", a: 0.28 });
+  }
+
+  // quarter-circle outlines
+  const qcirc = (r, h, col, w, dash) => {
+    const pts = [];
+    for (let i = 0; i <= 40; i++) { const t = TH0 + (TH1 - TH0) * i / 40; pts.push([r * Math.cos(t), r * Math.sin(t), h]); }
+    lines.push({ pts, col, w, dash });
+  };
+  qcirc(g.r1, g.h1, "--lsr", 2.2);
+  qcirc(g.r2, g.h2, "--faceplate", 2.2);
+  qcirc(g.rBot, g.zBot, "--plate", 1.2);
+  qcirc(g.rOut, g.h2, "--plate", 1.0);
+  qcirc(g.rOut, g.zBot, "--plate", 1.0);
+  if (g.chord !== null) qcirc(g.chord / 2, g.zM, "--meas", 1.8, [6, 4]);
+
+  // cornea profile on the y=0 cut plane (x <= 0)
+  const zStart = Math.max(g.zLo, 0), pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const z = zStart + (g.R - zStart) * i / 60;
+    pts.push([-Math.sqrt(Math.max(g.R * g.R - z * z, 0)), 0, z]);
+  }
+  lines.push({ pts, col: "--cornea", w: 2.6 });
+  // mirrored profile on the x=0 cut plane (y >= 0)
+  const pts2 = pts.map(p => [0, -p[0], p[2]]);
+  lines.push({ pts: pts2, col: "--cornea", w: 2.6 });
+
+  // corner axis (axis of revolution) + gap marker on it
+  lines.push({ pts: [[0, 0, g.zLo], [0, 0, g.zHi]], col: "--muted", w: 1, dash: [8, 4, 2, 4] });
+  lines.push({ pts: [[0, 0, g.h1], [0, 0, g.zBot]], col: g.gap < 0 ? "--bad-fg" : "--ink", w: 2, dash: [5, 4], marker: true });
+
+  // contact points on the cut plane
+  scene = { quads, lines, dots: [[-g.r1, 0, g.h1], [-g.r2, 0, g.h2]], g };
+}
+
+function draw3d() {
+  if (!scene) return;
+  const g = scene.g;
+  const dpr = window.devicePixelRatio || 1;
+  const wCSS = cv.clientWidth || 700, hCSS = Math.round(wCSS * 0.62);
+  cv.width = wCSS * dpr; cv.height = hCSS * dpr;
+  cv.style.height = hCSS + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, wCSS, hCSS);
+
+  const cA = Math.cos(cam.az), sA = Math.sin(cam.az);
+  const cE = Math.cos(cam.el), sE = Math.sin(cam.el);
+  const right = [-sA, cA, 0];
+  const up = [-sE * cA, -sE * sA, cE];
+  const fwd = [cE * cA, cE * sA, sE];
+  const proj = p => ({
+    u: p[0] * right[0] + p[1] * right[1] + p[2] * right[2],
+    v: p[0] * up[0] + p[1] * up[1] + p[2] * up[2],
+    d: p[0] * fwd[0] + p[1] * fwd[1] + p[2] * fwd[2],
+  });
+  // fit the projected AABB of the scene exactly, at any orbit angle
+  const lim = Math.max(g.R, g.rOut) * 1.02;
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  for (const x of [-lim, 0]) for (const y of [0, lim]) for (const z of [g.zLo, g.zHi]) {
+    const q = proj([x, y, z]);
+    u0 = Math.min(u0, q.u); u1 = Math.max(u1, q.u);
+    v0 = Math.min(v0, q.v); v1 = Math.max(v1, q.v);
+  }
+  const scale = Math.min((wCSS - 44) / (u1 - u0), (hCSS - 44) / (v1 - v0));
+  const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2;
+  const P = p => {
+    const q = proj(p);
+    return { x: wCSS / 2 + (q.u - uc) * scale, y: hCSS / 2 - (q.v - vc) * scale, d: q.d };
+  };
+
+  const prims = [];
+  for (const q of scene.quads) {
+    const pp = q.pts.map(P);
+    prims.push({ d: (pp[0].d + pp[1].d + pp[2].d + pp[3].d) / 4, quad: pp, col: q.col, a: q.a });
+  }
+  for (const L of scene.lines) {
+    const pp = L.pts.map(P);
+    let d = 0; for (const p of pp) d += p.d; d /= pp.length;
+    prims.push({ d: d + 0.02, line: pp, col: L.col, w: L.w, dash: L.dash, marker: L.marker });
+  }
+  prims.sort((a, b) => a.d - b.d);
+
+  for (const pr of prims) {
+    if (pr.quad) {
+      ctx.beginPath();
+      ctx.moveTo(pr.quad[0].x, pr.quad[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(pr.quad[i].x, pr.quad[i].y);
+      ctx.closePath();
+      ctx.fillStyle = hexA(css(pr.col), pr.a);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(pr.line[0].x, pr.line[0].y);
+      for (let i = 1; i < pr.line.length; i++) ctx.lineTo(pr.line[i].x, pr.line[i].y);
+      ctx.strokeStyle = css(pr.col);
+      ctx.lineWidth = pr.w;
+      ctx.setLineDash(pr.dash || []);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (pr.marker) for (const p of [pr.line[0], pr.line[pr.line.length - 1]]) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fillStyle = css(pr.col); ctx.fill();
+      }
+    }
+  }
+  // contact dots on top
+  ctx.fillStyle = css("--ink");
+  for (const d of scene.dots) {
+    const p = P(d);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 7); ctx.fill();
+  }
+}
+
+/* orbit */
+let drag = null;
+cv.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY, az: cam.az, el: cam.el };
+  cv.setPointerCapture(e.pointerId);
+  cv.classList.add("dragging");
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  cam.az = drag.az - (e.clientX - drag.x) * 0.008;
+  cam.el = Math.max(-0.1, Math.min(1.45, drag.el + (e.clientY - drag.y) * 0.008));
+  draw3d();
+});
+cv.addEventListener("pointerup", () => { drag = null; cv.classList.remove("dragging"); });
+document.getElementById("vIso").addEventListener("click", () => { cam = { az: -58 * Math.PI / 180, el: 20 * Math.PI / 180 }; draw3d(); });
+document.getElementById("vFront").addEventListener("click", () => { cam = { az: -Math.PI / 2, el: 0 }; draw3d(); });
+
+/* tabs */
+const tab2d = document.getElementById("tab2d"), tab3d = document.getElementById("tab3d");
+function setTab(is3d) {
+  tab2d.classList.toggle("on", !is3d);
+  tab3d.classList.toggle("on", is3d);
+  document.getElementById("svgHost").hidden = is3d;
+  cv.hidden = !is3d;
+  document.getElementById("vbtns").hidden = !is3d;
+  if (is3d) draw3d();
+}
+tab2d.addEventListener("click", () => setTab(false));
+tab3d.addEventListener("click", () => setTab(true));
+
+/* theme / resize redraw */
+new MutationObserver(() => { renderAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderAll());
+window.addEventListener("resize", () => { if (!cv.hidden) draw3d(); });
+
+/* ================= update ================= */
+function update() {
+  const g = compute(params.roc, params.d1, params.d2, params.ch);
+  renderResults(g);
+  renderSVG(g);
+  buildScene(g);
+  if (!cv.hidden) draw3d();
+}
+function renderAll() { update(); }
+update();
+</script>
