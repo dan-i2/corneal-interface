@@ -1,0 +1,287 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LSR Chord Reach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --border: #dbe3ec; --ink: #17222e; --muted: #5c6c7e;
+    --faint: #eef2f7; --cornea: #2678b8; --lsr: #cd4335; --chord: #2e8b47; --apex: #7d58bb;
+    --good-bg: #e3f2e8; --good-fg: #226b38; --bad-bg: #fbe5e2; --bad-fg: #a53125; --hero-line: #c8d2de;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f141b; --card: #171e27; --border: #2a3441; --ink: #e6edf4; --muted: #93a3b5;
+      --faint: #1d2632; --cornea: #5ba3dd; --lsr: #e46a5b; --chord: #52b06c; --apex: #a78bdc;
+      --good-bg: #17301f; --good-fg: #6fce8d; --bad-bg: #3a1c18; --bad-fg: #f08b7d; --hero-line: #34404e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f141b; --card: #171e27; --border: #2a3441; --ink: #e6edf4; --muted: #93a3b5;
+    --faint: #1d2632; --cornea: #5ba3dd; --lsr: #e46a5b; --chord: #52b06c; --apex: #a78bdc;
+    --good-bg: #17301f; --good-fg: #6fce8d; --bad-bg: #3a1c18; --bad-fg: #f08b7d; --hero-line: #34404e;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px; line-height: 1.45;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+  header { margin-bottom: 18px; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  h1 { font-size: 21px; font-weight: 650; margin: 0 0 3px; text-wrap: balance; }
+  .sub { color: var(--muted); font-size: 13px; max-width: 70ch; margin: 0; }
+
+  .app { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 880px) { .app { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .label { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+  /* ---- Inputs ---- */
+  .field { display: grid; grid-template-columns: 1fr 96px; gap: 4px 10px; align-items: center; }
+  .field + .field { margin-top: 12px; }
+  .field input, .field select {
+    width: 100%; padding: 4px 6px; font-size: 13px; text-align: right;
+    color: var(--ink); background: var(--faint); border: 1px solid var(--border); border-radius: 6px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums;
+  }
+  .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--cornea); outline-offset: 1px; }
+  .field .note { grid-column: 1 / -1; font-size: 11px; color: var(--muted); margin-top: -2px; }
+  .const-note { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hero-line); font-size: 11.5px; color: var(--muted); }
+
+  /* ---- Verdict ---- */
+  .hero-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .hero-num { font-size: 34px; font-weight: 620; letter-spacing: -0.01em; }
+  .hero-unit { font-size: 15px; color: var(--muted); }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; align-self: center; }
+  .pill.good { background: var(--good-bg); color: var(--good-fg); }
+  .pill.bad  { background: var(--bad-bg);  color: var(--bad-fg); }
+  .hero-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hero-line); }
+  .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+  .stat .k { color: var(--muted); white-space: nowrap; }
+  .stat .v { font-weight: 600; white-space: nowrap; }
+  .suggest { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--chord); border-radius: 8px; font-size: 13px; }
+  .suggest.none { border-color: var(--bad-fg); color: var(--bad-fg); }
+  .warn { margin-top: 10px; font-size: 12px; color: var(--bad-fg); }
+
+  /* ---- Stage ---- */
+  .stage { padding: 12px 14px 14px; }
+  #svgHost svg { display: block; width: 100%; height: auto; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .legend span { white-space: nowrap; }
+  .swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 12.5px; }
+  th { text-align: right; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--faint); }
+  tr.cur td:first-child::after { content: " \25C0"; color: var(--muted); font-size: 10px; }
+  td.ok { color: var(--good-fg); font-weight: 700; }
+  td.no { color: var(--bad-fg); font-weight: 700; }
+  footer { margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Insightful Instruments &middot; LSR Fit</div>
+    <h1>LSR chord reach</h1>
+    <p class="sub">From the sag measured (LSR top surface to corneal apex), find the corneal RoC, check that the target chord is reached within the allowed distance of the LSR top plane, and suggest an LSR ID if it is not. Web port of <span class="mono">lsr_chord_reach.py</span>.</p>
+  </header>
+
+  <div class="app">
+    <div class="col">
+      <div class="panel">
+        <div class="label">Fit &mdash; LSR top plane &harr; chord plane</div>
+        <div class="hero-row">
+          <span class="hero-num mono" id="distNum">&ndash;</span>
+          <span class="hero-unit">mm</span>
+          <span class="pill good" id="pill">suitable</span>
+        </div>
+        <div class="hero-sub mono" id="distSub"></div>
+        <div class="stats" id="stats"></div>
+        <div class="suggest" id="suggest" hidden></div>
+        <div class="warn" id="warn" hidden></div>
+      </div>
+
+      <div class="panel">
+        <div class="label" style="margin-bottom:10px">Inputs</div>
+        <div class="field">
+          <span class="label" style="color:var(--lsr)">LSR ID (mm)</span>
+          <select id="lsrId"></select>
+        </div>
+        <div class="field">
+          <span class="label" style="color:var(--apex)">Sag (mm)</span>
+          <input type="number" id="sag" min="0.1" max="8" step="0.01" value="3.00">
+          <span class="note">Measured from LSR top surface to corneal apex.</span>
+        </div>
+        <div class="field">
+          <span class="label" style="color:var(--chord)">Target chord (mm)</span>
+          <input type="number" id="target" min="1" max="20" step="0.01" value="9.50">
+        </div>
+        <div class="field">
+          <span class="label">Min distance (mm)</span>
+          <input type="number" id="dmin" min="0" max="10" step="0.01" value="0.00">
+          <span class="note">TBD &mdash; chord plane must be at least this far from the LSR top plane.</span>
+        </div>
+        <div class="field">
+          <span class="label">Max distance (mm)</span>
+          <input type="number" id="dmax" min="0" max="10" step="0.01" value="1.50">
+          <span class="note">Chord plane may be at most this far from the LSR top plane.</span>
+        </div>
+        <div class="const-note">
+          R = (D&sup2; + 4h&sup2;) / 8h &nbsp;&middot;&nbsp; h<sub>c</sub> = R &minus; &radic;(R&sup2; &minus; (c/2)&sup2;) &nbsp;&middot;&nbsp; g = h &minus; h<sub>c</sub><br>
+          Suitable when min &le; g &le; max.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel stage">
+      <div id="svgHost"></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--cornea)"></i>Cornea</span>
+        <span><i class="swatch" style="background:var(--lsr)"></i>LSR top plane (ID)</span>
+        <span><i class="swatch" style="background:var(--chord)"></i>Chord plane (target)</span>
+        <span><i class="swatch" style="background:var(--apex)"></i>Apex</span>
+      </div>
+      <table id="tbl"></table>
+    </div>
+  </div>
+
+  <footer>Spherical-cornea model. The table evaluates each available LSR ID on the same eye (RoC fixed from the chosen ID and sag); the suggestion is the working ID closest to the current one.</footer>
+</div>
+
+<script>
+"use strict";
+
+const IDS = [12, 12.5, 13, 13.5];
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const f3 = v => Number.isFinite(v) ? v.toFixed(3) : "—";
+const f2 = v => Number.isFinite(v) ? v.toFixed(2) : "—";
+
+/* ================= geometry (mirrors lsr_chord_reach.py) ================= */
+const rocFrom = (h, D) => (D * D + 4 * h * h) / (8 * h);
+const sagAt = (R, c) => R - Math.sqrt(R * R - (c / 2) ** 2);        // c <= 2R
+const depthFor = (R, c) => (c > 2 * R ? NaN : sagAt(R, c));
+const within = (g, lo, hi) => Number.isFinite(g) && g >= lo && g <= hi;
+
+function compute(p) {
+  const R = rocFrom(p.sag, p.lsrId);
+  const hc = depthFor(R, p.target);
+  const g = p.sag - hc;
+  const rows = IDS.filter(D => D <= 2 * R).map(D => {
+    const h = sagAt(R, D);
+    const dist = h - hc;
+    return { D, h, dist, ok: within(dist, p.dmin, p.dmax) };
+  });
+  const sug = rows.filter(r => r.ok)
+    .sort((a, b) => Math.abs(a.D - p.lsrId) - Math.abs(b.D - p.lsrId))[0] || null;
+  return { R, hc, g, ok: within(g, p.dmin, p.dmax), rows, sug };
+}
+
+/* ================= state ================= */
+const sel = $("lsrId");
+for (const D of IDS) sel.add(new Option(D.toFixed(1), String(D), D === 12.5, D === 12.5));
+const read = () => ({
+  lsrId: parseFloat(sel.value), sag: parseFloat($("sag").value),
+  target: parseFloat($("target").value), dmin: parseFloat($("dmin").value), dmax: parseFloat($("dmax").value),
+});
+for (const el of [sel, $("sag"), $("target"), $("dmin"), $("dmax")]) el.addEventListener("input", update);
+
+/* ================= render ================= */
+function stat(k, v, color) {
+  const dot = color ? `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:${color}"></i>` : "";
+  return `<div class="stat"><span class="k">${dot}${k}</span><span class="v mono">${v}</span></div>`;
+}
+
+function update() {
+  const p = read();
+  const bad = !(p.sag > 0 && p.target > 0 && p.lsrId > 0 && p.dmin <= p.dmax);
+  $("warn").hidden = true;
+  if (bad) {
+    $("warn").textContent = "Enter a positive sag and target, and a min distance not above the max.";
+    $("warn").hidden = false;
+    return;
+  }
+  const r = compute(p);
+  const impossible = !Number.isFinite(r.hc);
+
+  $("distNum").textContent = f3(r.g);
+  const pill = $("pill");
+  pill.textContent = r.ok ? "suitable" : "not suitable";
+  pill.className = "pill " + (r.ok ? "good" : "bad");
+  $("distSub").textContent = impossible
+    ? `target chord exceeds the sphere diameter (2R = ${f2(2 * r.R)} mm)`
+    : `allowed ${p.dmin.toFixed(2)} to ${p.dmax.toFixed(2)} mm · ` +
+      (r.g < p.dmin ? `${f3(p.dmin - r.g)} mm too close` : r.g > p.dmax ? `${f3(r.g - p.dmax)} mm too far` : "within range");
+
+  $("stats").innerHTML =
+    stat("Corneal RoC", f3(r.R) + " mm", css("--cornea")) +
+    stat("Chord depth h<sub>c</sub>", f3(r.hc) + " mm", css("--chord")) +
+    stat("LSR ID", p.lsrId.toFixed(1) + " mm", css("--lsr")) +
+    stat("Sag h", f3(p.sag) + " mm", css("--apex"));
+
+  const s = $("suggest");
+  s.hidden = r.ok;
+  if (!r.ok) {
+    s.className = "suggest" + (r.sug ? "" : " none");
+    s.innerHTML = r.sug
+      ? `Suggested LSR ID: <b class="mono">${r.sug.D.toFixed(1)} mm</b> — predicted sag ${f3(r.sug.h)} mm, distance ${f3(r.sug.dist)} mm`
+      : "No available LSR ID works for this eye.";
+  }
+
+  $("tbl").innerHTML =
+    `<tr><th>LSR ID (mm)</th><th>Sag (mm)</th><th>Distance (mm)</th><th>OK</th></tr>` +
+    r.rows.map(x => `<tr class="mono${x.D === p.lsrId ? " cur" : ""}"><td>${x.D.toFixed(1)}</td><td>${f3(x.h)}</td><td>${f3(x.dist)}</td>` +
+      `<td class="${x.ok ? "ok" : "no"}">${x.ok ? "yes" : "NO"}</td></tr>`).join("");
+
+  drawSection(p, r);
+}
+
+/* ================= section view (true 1:1 scale, apex at top) ================= */
+function drawSection(p, r) {
+  const R = r.R, rMax = 7.5, W = 640, pad = 28;
+  const zMax = Math.min(Math.max(p.sag, r.hc || 0, sagAt(R, Math.min(2 * rMax, 2 * R))) + 0.8, R);
+  const sc = (W - 2 * pad) / (2 * rMax);
+  const H = zMax * sc + 2 * pad;
+  const X = x => pad + (x + rMax) * sc, Y = z => pad + z * sc;   // z = depth below apex
+
+  // cornea arc: x = ±sqrt(R² − (R−z)²)
+  const pts = [];
+  for (let i = 0; i <= 160; i++) {
+    const z = zMax * i / 160, x = Math.sqrt(Math.max(R * R - (R - z) ** 2, 0));
+    pts.push([x, z]);
+  }
+  const left = pts.map(([x, z]) => `${X(-x)},${Y(z)}`).reverse();
+  const right = pts.map(([x, z]) => `${X(x)},${Y(z)}`);
+  const arc = `M${left.join("L")}L${right.join("L")}`;
+
+  const halfAt = z => Math.sqrt(Math.max(R * R - (R - z) ** 2, 0));
+  const line = (z, color, label, dash) => {
+    const hw = Math.min(halfAt(z), rMax);
+    return `<line x1="${X(-hw)}" x2="${X(hw)}" y1="${Y(z)}" y2="${Y(z)}" stroke="${color}" stroke-width="2.2"${dash ? ' stroke-dasharray="6 4"' : ""}/>` +
+           `<text x="${X(0) + 12}" y="${Y(z) - 5}" font-size="11" fill="${color}">${label}</text>`;
+  };
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cornea section">` +
+    `<path d="${arc}" fill="none" stroke="${css("--cornea")}" stroke-width="2.4"/>` +
+    `<line x1="${X(0)}" x2="${X(0)}" y1="${Y(0) - 10}" y2="${Y(zMax)}" stroke="${css("--muted")}" stroke-width="1" stroke-dasharray="2 4"/>` +
+    `<circle cx="${X(0)}" cy="${Y(0)}" r="4" fill="${css("--apex")}"/>` +
+    `<text x="${X(0) + 10}" y="${Y(0) - 4}" font-size="11" fill="${css("--apex")}">apex</text>` +
+    line(p.sag, css("--lsr"), `LSR top  Ø${p.lsrId.toFixed(1)}  (sag ${f2(p.sag)})`, false);
+  if (Number.isFinite(r.hc)) {
+    svg += line(r.hc, css("--chord"), `chord ${p.target.toFixed(2)}  (${f2(r.hc)} deep)`, true);
+    const xa = X(0) - 14;
+    svg += `<line x1="${xa}" x2="${xa}" y1="${Y(r.hc)}" y2="${Y(p.sag)}" stroke="${css("--ink")}" stroke-width="1.4"/>` +
+           `<text x="${xa - 6}" y="${(Y(r.hc) + Y(p.sag)) / 2 + 4}" text-anchor="end" font-size="11" fill="${css("--ink")}">g = ${f2(r.g)}</text>`;
+  }
+  $("svgHost").innerHTML = svg + "</svg>";
+}
+
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+update();
+</script>
